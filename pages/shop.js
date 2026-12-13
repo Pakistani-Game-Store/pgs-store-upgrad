@@ -1,21 +1,26 @@
+import { useRouter } from "next/router";
+import { useState } from "react";
 import Header from "../components/Header";
 import ProductGrid from "../components/ProductGrid";
 import Footer from "../components/Footer";
 
 export default function Shop() {
+  const router = useRouter();
+  const [category, setCategory] = useState('All');
+  const search = typeof router.query.search === 'string' ? router.query.search : '';
   return (
     <>
       <Header />
-      <div style={{paddingTop:28}} className="container">
+      <main className="container" style={{paddingTop:28}}>
         <h1>Shop</h1>
+        {search && <p className="muted">Search results for: <strong>{search}</strong></p>}
         <div style={{marginTop:8, marginBottom:12}} className="categories">
-          <div className="category">All</div>
-          <div className="category">Clothing</div>
-          <div className="category">Accessories</div>
-          <div className="category">Digital</div>
+          {['All', 'Clothing', 'Accessories', 'Digital'].map(item => (
+            <button type="button" key={item} className={`category ${category === item ? 'active' : ''}`} onClick={() => setCategory(item)}>{item}</button>
+          ))}
         </div>
-        <ProductGrid />
-      </div>
+        <ProductGrid filterCategory={category} search={search} />
+      </main>
       <Footer />
     </>
   );

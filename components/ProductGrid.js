@@ -1,21 +1,61 @@
+import { useEffect, useMemo, useState } from "react";
 import ProductCard from "./ProductCard";
 
-const demoProducts = [
-  { id: 't1', name: "PGS T-Shirt White", price: 2499, priceUSD: 8.5, category: "Clothing", image: "https://via.placeholder.com/600x400?text=T-Shirt" },
-  { id: 'h1', name: "PGS Hoodie Black", price: 3999, priceUSD: 13.5, category: "Clothing", image: "https://via.placeholder.com/600x400?text=Hoodie" },
-  { id: 'b1', name: "PGS Tote Bag", price: 799, priceUSD: 2.7, category: "Accessories", image: "https://via.placeholder.com/600x400?text=Bag" },
-  { id: 's1', name: "Sticker Pack", price: 199, priceUSD: 0.7, category: "Accessories", image: "https://via.placeholder.com/600x400?text=Sticker" },
-  { id: 'cap1', name: "PGS Cap", price: 599, priceUSD: 2.0, category: "Accessories", image: "https://via.placeholder.com/600x400?text=Cap" },
-  { id: 'bottle1', name: "Water Bottle", price: 899, priceUSD: 3.0, category: "Accessories", image: "https://via.placeholder.com/600x400?text=Bottle" },
-  { id: 'l1', name: "Laptop Skin", price: 699, priceUSD: 2.4, category: "Accessories", image: "https://via.placeholder.com/600x400?text=Laptop+Skin" },
-  { id: 'g1', name: "Gift Card 1000 PKR", price: 1000, priceUSD: 3.4, category: "Digital", image: "https://via.placeholder.com/600x400?text=Gift+Card" }
-];
+export default function ProductGrid({ filterCategory = "", search = "" }) {
+  const [products, setProducts] = useState([]);
+  const [status, setStatus] = useState("loading");
 
-export default function ProductGrid({ filterCategory='' }) {
-  const products = filterCategory ? demoProducts.filter(p => p.category.toLowerCase() === filterCategory.toLowerCase()) : demoProducts;
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProducts() {
+      try {
+        const response = await fetch("/api/products");
+        const data = await response.json();
+
+        if (!response.ok || !data.ok || !Array.isArray(data.products)) {
+          throw new Error(data.error || "Could not load products");
+        }
+
+        if (!cancelled) {
+          setProducts(data.products);
+          setStatus("ready");
+        }
+      } catch {
+        if (!cancelled) setStatus("error");
+      }
+    }
+
+    loadProducts();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const visibleProducts = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return products.filter((product) =>
+      (!filterCategory || filterCategory === "All" ||
+        product.category.toLowerCase() === filterCategory.toLowerCase()) &&
+      (!term || `${product.name} ${product.category} ${product.description}`
+        .toLowerCase()
+        .includes(term))
+    );
+  }, [products, filterCategory, search]);
+
+  if (status === "loading") return <p className="muted">Loading products...</p>;
+  if (status === "error") {
+    return <p className="muted">Products could not be loaded. Please refresh the page.</p>;
+  }
+  if (!visibleProducts.length) {
+    return <p className="muted">No products are available yet.</p>;
+  }
+
   return (
     <div className="grid">
-      {products.map(p => <ProductCard key={p.id} product={p} />)}
+      {visibleProducts.map((product) => (
+        <ProductCard key={product.id} product={product} />
+      ))}
     </div>
   );
 }
